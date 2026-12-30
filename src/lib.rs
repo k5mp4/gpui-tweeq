@@ -201,6 +201,7 @@ mod tests {
 }
 
 pub mod color;
+pub mod hud;
 #[cfg(feature = "gpui")]
 pub mod widgets;
 

@@ -21,6 +21,10 @@ The host owns focus, capture, keyboard state, limits and undo. Use dial_degrees 
 - widgets::position_row composes a two-axis handle with host numeric fields. input::translate applies speed and axis constraints. input::move_points bounds a group translation without changing point spacing.
 - input::size_with_ratio accepts dimensions from the start of the edit to avoid accumulated rounding errors. Canvas validation and the ratio lock button belong to the host.
 
+## Swatch overlay
+
+hud::Hud reproduces the overlay Tweeq shows while a color swatch is held: the SV frame, the hue ring, a slider for single channels, the enlarged color and the value labels. Show it once the pointer has moved 3 px or after hud::HOLD without movement, and treat both as a drag instead of a click. shapes returns plain fills, discs and arcs in device pixels, so the host can draw them on any surface. Pass the same width to shapes and Tweak::drag. The pointer is not locked during the drag.
+
 ## Numbers
 
 Start a Scrub with the current value on press. Pass successive pointer deltas in logical pixels to drag (GPUI) or update (plain Rust). Alt multiplies speed by 0.1, Shift by 10. Vertical motion adjusts sensitivity. Snap uses ten field steps instead of the upstream default of ten absolute units. The host can wrap angles or clamp numeric values without losing sub-step movement.
