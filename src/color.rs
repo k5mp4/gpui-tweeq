@@ -105,3 +105,69 @@ mod tests {
         assert_eq!(rgb([360., 1., 1.]), [255, 0, 0]);
     }
 }
+
+/// Relative color swatch drag. Pointer Y grows downwards.
+pub fn tweak_pad([h, s, v]: Hsv, dx: f64, dy: f64, width: f64) -> Hsv {
+    let width = width.max(1.);
+    [
+        h,
+        (s + dx / width).clamp(0., 1.),
+        (v - dy / width).clamp(0., 1.),
+    ]
+}
+#[test]
+fn swatch_drag() {
+    assert_eq!(
+        tweak_pad([45., 0.5, 0.5], 50., -200., 200.),
+        [45., 0.75, 1.]
+    );
+}
+
+/// Channel overrides while dragging a color swatch.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Tweak {
+    Pad,
+    Hue,
+    Saturation,
+    Value,
+    Red,
+    Green,
+    Blue,
+}
+impl Tweak {
+    pub fn key(key: &str) -> Option<Self> {
+        match key {
+            "h" | "f" => Some(Self::Hue),
+            "s" => Some(Self::Saturation),
+            "v" => Some(Self::Value),
+            "r" => Some(Self::Red),
+            "g" => Some(Self::Green),
+            "b" => Some(Self::Blue),
+            _ => None,
+        }
+    }
+    pub fn drag(self, hsv: Hsv, dx: f64, dy: f64, width: f64) -> Hsv {
+        let w = width.max(1.);
+        match self {
+            Self::Pad => tweak_pad(hsv, dx, dy, w),
+            Self::Hue => rotate(hsv, 360. * dx / w),
+            Self::Saturation => tweak_pad(hsv, dx, 0., w),
+            Self::Value => tweak_pad(hsv, 0., dy, w),
+            _ => Space::Rgb.adjust(
+                hsv,
+                match self {
+                    Self::Red => 0,
+                    Self::Green => 1,
+                    _ => 2,
+                },
+                255. * dx / w,
+            ),
+        }
+    }
+}
+#[test]
+fn single_channel_drag() {
+    let red = [0., 1., 1.];
+    assert_eq!(Tweak::Hue.drag(red, 10., 0., 30.), [120., 1., 1.]);
+    assert_eq!(rgb(Tweak::Blue.drag(red, 30., 10., 30.)), [255, 0, 255]);
+}

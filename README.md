@@ -14,6 +14,13 @@ The host owns focus, capture, keyboard state, limits and undo. Use dial_degrees 
 - Start widgets::Eyedropper on pointer down. On release, keep it armed if release returns None, otherwise sample the returned physical client coordinates with the host platform API. Cancel on Escape, right click or deactivation.
 - widgets::bezier_plot renders the cubic and tangents. The host places the handles and passes normalized coordinates to bezier_point, with the origin at bottom left.
 
+## Input controls
+
+- widgets::editable_color_picker accepts an optional inline editor. Use ColorDrag::channel and moved to distinguish a click from a drag. color::Tweak supports SV dragging and single-channel adjustment.
+- widgets::drum renders the active option and its neighbours. Keep input::Drum per control for wheel accumulation and prefix search, and input::DrumDrag per press for horizontal dragging. Forward keyboard events and manage focus in the host.
+- widgets::position_row composes a two-axis handle with host numeric fields. input::translate applies speed and axis constraints. input::move_points bounds a group translation without changing point spacing.
+- input::size_with_ratio accepts dimensions from the start of the edit to avoid accumulated rounding errors. Canvas validation and the ratio lock button belong to the host.
+
 ## Numbers
 
 Start a Scrub with the current value on press. Pass successive pointer deltas in logical pixels to drag (GPUI) or update (plain Rust). Alt multiplies speed by 0.1, Shift by 10. Vertical motion adjusts sensitivity. Snap uses ten field steps instead of the upstream default of ten absolute units. The host can wrap angles or clamp numeric values without losing sub-step movement.

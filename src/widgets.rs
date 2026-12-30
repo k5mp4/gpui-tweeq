@@ -18,6 +18,15 @@ pub struct ColorDrag {
     initial: Hsv,
 }
 impl ColorDrag {
+    pub fn channel(self) -> Option<usize> {
+        match self.part {
+            Part::Channel(_, i) => Some(i),
+            _ => None,
+        }
+    }
+    pub fn moved(self, at: Point<Pixels>) -> bool {
+        (at.x - self.start.x).abs().max((at.y - self.start.y).abs()) >= px(3.)
+    }
     pub fn at(self, position: Point<Pixels>, current: Hsv) -> Hsv {
         let b = self.bounds;
         let fraction = |d: Pixels, size: Pixels| f64::from(d / size.max(px(1.))).clamp(0., 1.);
@@ -81,6 +90,16 @@ fn gradient(angle: f32, a: Hsla, b: Hsla) -> Background {
 pub fn color_picker(
     hsv: Hsv,
     space: Space,
+    send: impl Fn(&PickerEvent, &mut Window, &mut App) + 'static,
+) -> Div {
+    editable_color_picker(hsv, space, None, send)
+}
+
+/// Supply a focused host text input for the active channel.
+pub fn editable_color_picker(
+    hsv: Hsv,
+    space: Space,
+    mut editor: Option<(usize, AnyElement)>,
     send: impl Fn(&PickerEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
     let send: Handler = Rc::new(send);
@@ -168,6 +187,9 @@ pub fn color_picker(
                 }),
         )
         .children(space.values(hsv).into_iter().enumerate().map(|(i, value)| {
+            if editor.as_ref().is_some_and(|(axis, _)| *axis == i) {
+                return div().flex_1().min_w_0().child(editor.take().unwrap().1);
+            }
             let cell = div()
                 .flex_1()
                 .flex()
@@ -380,4 +402,52 @@ impl<T> Eyedropper<T> {
         }
         Some([at.x, at.y].map(|p| (f32::from(p) * scale_factor).round() as i32))
     }
+}
+
+/// One labelled row with a two-dimensional drag handle and two host number editors.
+pub fn position_row(handle: impl IntoElement, x: impl IntoElement, y: impl IntoElement) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(5.))
+        .child(handle)
+        .child("X")
+        .child(x)
+        .child("Y")
+        .child(y)
+}
+
+/// Neighbour cells emit -1 or 1, the centre starts a drag with no click offset.
+pub fn drum(
+    labels: &[(&str, &str)],
+    active: usize,
+    press: impl Fn(isize, &MouseDownEvent, &mut Window, &mut App) + 'static,
+) -> Div {
+    let press = Rc::new(press);
+    div()
+        .flex()
+        .w_full()
+        .h_full()
+        .items_center()
+        .cursor(CursorStyle::ResizeLeftRight)
+        .children((-1..=1).map(|offset: isize| {
+            let text = active
+                .checked_add_signed(offset)
+                .and_then(|i| labels.get(i))
+                .map_or("", |o| o.1);
+            let press = press.clone();
+            div()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .opacity(if offset == 0 { 1. } else { 0.52 })
+                .child(div().truncate().child(text.to_owned()))
+                .on_mouse_down(MouseButton::Left, move |e, w, cx| {
+                    press(offset, e, w, cx);
+                    cx.stop_propagation();
+                })
+        }))
 }
