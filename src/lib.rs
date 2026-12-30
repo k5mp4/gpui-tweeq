@@ -199,3 +199,23 @@ mod tests {
         assert_eq!(dial_degrees(-1., 0., true), 270.);
     }
 }
+
+pub mod color;
+#[cfg(feature = "gpui")]
+pub mod widgets;
+
+/// Update a control point in the unit square (Tweeq core/cubicBezier.ts).
+pub fn bezier_point(mut curve: [f64; 4], end: usize, x: f64, y: f64) -> [f64; 4] {
+    if end < 2 && x.is_finite() && y.is_finite() {
+        curve[2 * end] = x.clamp(0., 1.);
+        curve[2 * end + 1] = y.clamp(0., 1.);
+    }
+    curve
+}
+#[test]
+fn bezier_bounds() {
+    assert_eq!(
+        bezier_point([0.2, 0.4, 0.6, 0.8], 1, -1., 2.),
+        [0.2, 0.4, 0., 1.]
+    );
+}

@@ -2,9 +2,17 @@
 
 Unofficial Rust port of interaction logic from [Tweeq](https://github.com/arcatdmz/tweeq) by Baku Hashimoto and Jun Kato. Not affiliated with the original authors.
 
-The parent commit 75542380032f3429b737cea3840d719cdbc5f7f8 contains the original TypeScript project. The Rust tree keeps the upstream MIT LICENSE. Retain it in distributions.
+Upstream commit 75542380032f3429b737cea3840d719cdbc5f7f8 contains the original TypeScript project. The Rust tree keeps the upstream MIT LICENSE. Retain it in distributions.
 
-This first version supplies Scrub for relative number drags and dial_degrees for clockwise angle input. The host owns rendering, focus, capture, keyboard state, limits and undo. No standalone widgets yet.
+The host owns focus, capture, keyboard state, limits and undo. Use dial_degrees for clockwise angle input.
+
+## GPUI controls
+
+- widgets::color_picker renders an opaque HSV pad, hue strip and RGB/HSV channel controls. Handle PickerEvent::Start by retaining the ColorDrag and calling its at method on press and every pointer move until release. Toggle switches Space. Rotate supplies hue degrees for color::rotate. The host supplies HEX entry and separate opacity controls.
+- Hue uses degrees. Saturation and value use 0–1 internally and percentages in the UI. Drag channel labels horizontally. One logical pixel corresponds to one channel unit. The pad accepts wheel input at 0.25 degrees per normalized pixel.
+- widgets::bezier_plot renders the cubic and tangents. The host places the handles and passes normalized coordinates to bezier_point, with the origin at bottom left.
+
+## Numbers
 
 Start a Scrub with the current value on press. Pass successive pointer deltas in logical pixels to drag (GPUI) or update (plain Rust). Alt multiplies speed by 0.1, Shift by 10. Vertical motion adjusts sensitivity. Snap uses ten field steps instead of the upstream default of ten absolute units. The host can wrap angles or clamp numeric values without losing sub-step movement.
 
