@@ -8,8 +8,10 @@ The host owns focus, capture, keyboard state, limits and undo. Use dial_degrees 
 
 ## GPUI controls
 
-- widgets::color_picker renders an opaque HSV pad, hue strip and RGB/HSV channel controls. Handle PickerEvent::Start by retaining the ColorDrag and calling its at method on press and every pointer move until release. Toggle switches Space. Rotate supplies hue degrees for color::rotate. The host supplies HEX entry and separate opacity controls.
+- widgets::color_picker renders an opaque HSV pad, hue strip and RGB/HSV channel controls. Handle PickerEvent::Start by retaining the ColorDrag and calling its at method on press and every pointer move until release. Toggle switches Space. Rotate supplies hue degrees for color::rotate. The host supplies HEX entry. Add widgets::alpha_slider for an optional opacity channel.
 - Hue uses degrees. Saturation and value use 0–1 internally and percentages in the UI. Drag channel labels horizontally. One logical pixel corresponds to one channel unit. The pad accepts wheel input at 0.25 degrees per normalized pixel.
+- widgets::preset_strip emits Apply, Store and Clear actions for an array of optional RGB slots. The host owns storage.
+- Start widgets::Eyedropper on pointer down. On release, keep it armed if release returns None, otherwise sample the returned physical client coordinates with the host platform API. Cancel on Escape, right click or deactivation.
 - widgets::bezier_plot renders the cubic and tangents. The host places the handles and passes normalized coordinates to bezier_point, with the origin at bottom left.
 
 ## Numbers

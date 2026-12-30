@@ -231,3 +231,153 @@ pub fn bezier_plot([x1, y1, x2, y2]: [f64; 4], ink: Rgba, guide: Rgba) -> impl I
     .absolute()
     .size_full()
 }
+
+/// A slot can be empty. The host decides how to persist changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PresetAction {
+    Apply([u8; 3]),
+    Store(usize),
+    Clear(usize),
+}
+
+/// Empty slots store the current color. Right click clears a slot.
+pub fn preset_strip(
+    slots: &[Option<[u8; 3]>],
+    current: [u8; 3],
+    send: impl Fn(&PresetAction, &mut Window, &mut App) + 'static,
+) -> Div {
+    let send = Rc::new(send);
+    div()
+        .flex()
+        .flex_1()
+        .gap(px(4.))
+        .children(slots.iter().copied().enumerate().map(|(index, slot)| {
+            let select = send.clone();
+            let clear = send.clone();
+            div()
+                .flex()
+                .flex_1()
+                .h(px(22.))
+                .items_center()
+                .justify_center()
+                .rounded(px(4.))
+                .cursor_pointer()
+                .border_1()
+                .border_color(white().opacity(0.25))
+                .when_some(slot, |cell, [r, g, b]| {
+                    cell.bg(rgb(u32::from_be_bytes([0, r, g, b])))
+                })
+                .when(slot == Some(current), |cell| {
+                    cell.border_2()
+                        .border_color(if current[1] > 160 { black() } else { white() })
+                })
+                .when(slot.is_none(), |cell| {
+                    cell.bg(white().opacity(0.06)).child("+")
+                })
+                .on_mouse_down(MouseButton::Left, move |_, w, cx| {
+                    select(
+                        &slot.map_or(PresetAction::Store(index), PresetAction::Apply),
+                        w,
+                        cx,
+                    );
+                    cx.stop_propagation();
+                })
+                .on_mouse_down(MouseButton::Right, move |_, w, cx| {
+                    if slot.is_some() {
+                        clear(&PresetAction::Clear(index), w, cx);
+                    }
+                    cx.stop_propagation();
+                })
+        }))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AlphaDrag(pub Bounds<Pixels>, pub Point<Pixels>);
+impl AlphaDrag {
+    pub fn value(self, at: Point<Pixels>) -> f64 {
+        f64::from((at.x - self.0.left()) / self.0.size.width.max(px(1.))).clamp(0., 1.)
+    }
+}
+
+/// Straight alpha on a checkerboard. An opaque-only host can omit this control.
+pub fn alpha_slider(
+    color: Rgba,
+    alpha: f64,
+    start: impl Fn(&AlphaDrag, &mut Window, &mut App) + 'static,
+) -> Div {
+    let area = Rc::new(Cell::new(Bounds::default()));
+    let measure = area.clone();
+    let cells = (0..2).map(|row| {
+        div().flex().flex_1().children((0..26).map(move |col| {
+            div().flex_1().h_full().bg(rgb(if (row + col) % 2 == 0 {
+                0x555555
+            } else {
+                0x999999
+            }))
+        }))
+    });
+    let opaque = Hsla::from(color);
+    div()
+        .flex()
+        .flex_col()
+        .relative()
+        .flex_none()
+        .h(px(16.))
+        .w_full()
+        .cursor_pointer()
+        .children(cells)
+        .child(
+            div()
+                .absolute()
+                .size_full()
+                .bg(gradient(90., opaque.opacity(0.), opaque)),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(relative(alpha.clamp(0., 1.) as f32))
+                .ml(px(-3.))
+                .h_full()
+                .w(px(6.))
+                .rounded(px(2.))
+                .bg(white())
+                .border_1()
+                .border_color(black()),
+        )
+        .child(
+            canvas(move |b, _, _| measure.set(b), |_, _, _, _| {})
+                .absolute()
+                .size_full(),
+        )
+        .on_mouse_down(MouseButton::Left, move |e, w, cx| {
+            start(&AlphaDrag(area.get(), e.position), w, cx);
+            cx.stop_propagation();
+        })
+}
+
+/// Keep this gesture until the user releases over a pixel or cancels.
+/// Hosts provide their platform sampler and discard the gesture on focus loss.
+#[derive(Clone, Copy, Debug)]
+pub struct Eyedropper<T> {
+    pub target: T,
+    press: Option<Point<Pixels>>,
+}
+impl<T> Eyedropper<T> {
+    pub fn new(target: T, position: Point<Pixels>) -> Self {
+        Self {
+            target,
+            press: Some(position),
+        }
+    }
+
+    /// A short first click arms the next release. Dragging picks immediately.
+    /// Coordinates outside the client area are intentional on multi-monitor desktops.
+    pub fn release(&mut self, at: Point<Pixels>, scale_factor: f32) -> Option<[i32; 2]> {
+        if let Some(start) = self.press.take()
+            && (at.x - start.x).abs().max((at.y - start.y).abs()) < px(4.)
+        {
+            return None;
+        }
+        Some([at.x, at.y].map(|p| (f32::from(p) * scale_factor).round() as i32))
+    }
+}
