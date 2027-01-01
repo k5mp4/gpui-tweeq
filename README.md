@@ -1,8 +1,8 @@
 # gpui-tweeq
 
-Unofficial Rust port of interaction logic from [Tweeq](https://github.com/arcatdmz/tweeq) by Baku Hashimoto and Jun Kato. Not affiliated with the original authors.
+Unofficial Rust / GPUI port of interaction logic inspired by [Tweeq](https://github.com/baku89/tweeq) by Baku Hashimoto (and [arcatdmz/tweeq](https://github.com/arcatdmz/tweeq) by Jun Kato). Not affiliated with the original authors.
 
-Upstream commit 75542380032f3429b737cea3840d719cdbc5f7f8 contains the original TypeScript project. The Rust tree keeps the upstream MIT LICENSE. Retain it in distributions.
+Initially ported from `arcatdmz/tweeq` commit `75542380032f3429b737cea3840d719cdbc5f7f8`, with ongoing reference to the upstream [baku89/tweeq](https://github.com/baku89/tweeq). The Rust tree keeps the upstream MIT LICENSE. Retain it in distributions.
 
 The host owns focus, capture, keyboard state, limits and undo. Use dial_degrees for clockwise angle input.
 

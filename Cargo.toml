@@ -3,6 +3,8 @@ name = "gpui-tweeq"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+description = "Unofficial Rust / GPUI port of Tweeq interaction controls"
+repository = "https://github.com/k5mp4/gpui-tweeq"
 publish = false
 
 [dependencies]
